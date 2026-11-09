@@ -17,7 +17,9 @@ install(FILES config/kwinrc DESTINATION /usr/share/lingmo/xdg)
 install(FILES config/kwinrulesrc DESTINATION /usr/share/lingmo/xdg)
 
 install(DIRECTORY scripts/linglauncher scripts/linghotcorners DESTINATION /usr/share/kwin/scripts)
-install(DIRECTORY scripts/ling_squash DESTINATION /usr/share/kwin/effects)
-install(DIRECTORY scripts/ling_scale DESTINATION /usr/share/kwin/effects)
-install(DIRECTORY scripts/ling_popups DESTINATION /usr/share/kwin/effects)
+# Script effects are installed under their Id (metadata.json): kwin_wayland 6.8
+# looks them up by directory name, kwin-x11 6.7 by Id, so the name must be both
+install(DIRECTORY scripts/ling_squash/ DESTINATION /usr/share/kwin/effects/lingmo_squash)
+install(DIRECTORY scripts/ling_scale/ DESTINATION /usr/share/kwin/effects/lingmo_scale)
+install(DIRECTORY scripts/ling_popups/ DESTINATION /usr/share/kwin/effects/lingmo_popups)
 install(DIRECTORY tabbox/lingmo_carousel tabbox/ling_thumbnail tabbox/ling_flip DESTINATION /usr/share/kwin/tabbox)

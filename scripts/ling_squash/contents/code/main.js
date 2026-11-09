@@ -146,10 +146,23 @@ var squashEffect = {
             ]
         });
     },
+    // KWin 6 has no effects.windowMinimized/windowUnminimized: every window tells
+    // through its own minimizedChanged (kwin 6.8 and kwin-x11 6.7 alike)
+    slotWindowAdded: function (window) {
+        window.minimizedChanged.connect(() => {
+            if (window.minimized) {
+                squashEffect.slotWindowMinimized(window);
+            } else {
+                squashEffect.slotWindowUnminimized(window);
+            }
+        });
+    },
     init: function () {
         effect.configChanged.connect(squashEffect.loadConfig);
-        effects.windowMinimized.connect(squashEffect.slotWindowMinimized);
-        effects.windowUnminimized.connect(squashEffect.slotWindowUnminimized);
+        effects.windowAdded.connect(squashEffect.slotWindowAdded);
+        for (const window of effects.stackingOrder) {
+            squashEffect.slotWindowAdded(window);
+        }
     }
 };
 

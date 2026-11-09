@@ -70,6 +70,12 @@ BorderActivate=7
 BorderActivate=9
 BorderActivateAll=9
 
+# Meta pressed alone. Wayland: KWin calls lingmo-chotkeys, which runs what
+# lingmoglobalshortcutsrc binds to "Meta" (the launcher). X11: lingmo-chotkeys
+# sees the tap itself and ignores this call.
+[ModifierOnlyShortcuts]
+Meta=com.lingmo.Chotkeys,/Chotkeys,com.lingmo.Chotkeys,metaTapped
+
 # Launcher and lock screen corners: scripts/linghotcorners
 [Script-linghotcorners]
 Launcher=9

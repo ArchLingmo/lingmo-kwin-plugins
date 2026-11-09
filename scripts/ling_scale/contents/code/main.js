@@ -23,11 +23,34 @@ var blocklist = [
     "lingmo-screenshot lingmo-screenshot"
 ];
 
+// The Lingmo shell on Wayland: animated by nobody (the launcher has its own animation)
+var shellClasses = [
+    "lingmo-launcher",
+    "lingmo-statusbar",
+    "lingmo-dock",
+    "lingmo-filemanager",
+    "lingmo-widgets",
+    "lingmo-notificationd",
+    "lingmo-screenshot"
+];
+
+function resourceClass(window) {
+    var parts = window.windowClass.split(" ");
+    return parts[parts.length - 1];
+}
+
+// Wayland: the launcher comes in from slightly larger and fades, like zooming out of
+// the desktop, and leaves the same way. KWin animates it, so its blur fades with it
+function isLauncher(window) {
+    return !window.x11Client && resourceClass(window) == "lingmo-launcher";
+}
+
 var scaleEffect = {
     loadConfig: function (window) {
         var defaultDuration = 250;
         var duration = effect.readConfig("Duration", defaultDuration) || defaultDuration;
         scaleEffect.duration = animationTime(duration);
+        scaleEffect.launcherDuration = animationTime(220);
         scaleEffect.inScale = 0.96;
         scaleEffect.inOpacity = 1.0;
         scaleEffect.outScale = 0.96;
@@ -46,6 +69,12 @@ var scaleEffect = {
         }
 
         if (blocklist.indexOf(window.windowClass) != -1) {
+            return false;
+        }
+
+        // Wayland: the shell's layer-shell surfaces come as normal windows with an
+        // empty resource name (" lingmo-dock"), which the list above doesn't match
+        if (!window.x11Client && shellClasses.indexOf(resourceClass(window)) != -1) {
             return false;
         }
 
@@ -83,6 +112,10 @@ var scaleEffect = {
         if (effects.hasActiveFullScreenEffect) {
             return;
         }
+        if (isLauncher(window)) {
+            scaleEffect.launcherIn(window);
+            return;
+        }
         if (!scaleEffect.isScaleWindow(window)) {
             return;
         }
@@ -113,6 +146,10 @@ var scaleEffect = {
         if (effects.hasActiveFullScreenEffect) {
             return;
         }
+        if (isLauncher(window)) {
+            scaleEffect.launcherOut(window);
+            return;
+        }
         if (!scaleEffect.isScaleWindow(window)) {
             return;
         }
@@ -139,6 +176,53 @@ var scaleEffect = {
                 {
                     type: Effect.Opacity,
                     to: scaleEffect.outOpacity
+                }
+            ]
+        });
+    },
+    launcherIn: function (window) {
+        if (!window.visible || !effect.grab(window, Effect.WindowAddedGrabRole)) {
+            return;
+        }
+        // KWin skips the blur of a scaled window unless forced
+        scaleEffect.setupForcedRoles(window);
+        window.scaleInAnimation = animate({
+            window: window,
+            curve: QEasingCurve.OutCubic,
+            duration: scaleEffect.launcherDuration,
+            animations: [
+                {
+                    type: Effect.Scale,
+                    from: 1.06
+                },
+                {
+                    type: Effect.Opacity,
+                    from: 0.0
+                }
+            ]
+        });
+    },
+    launcherOut: function (window) {
+        if (!window.visible || !effect.grab(window, Effect.WindowClosedGrabRole)) {
+            return;
+        }
+        if (window.scaleInAnimation) {
+            cancel(window.scaleInAnimation);
+            delete window.scaleInAnimation;
+        }
+        scaleEffect.setupForcedRoles(window);
+        window.scaleOutAnimation = animate({
+            window: window,
+            curve: QEasingCurve.OutCubic,
+            duration: scaleEffect.launcherDuration * 0.8,
+            animations: [
+                {
+                    type: Effect.Scale,
+                    to: 1.06
+                },
+                {
+                    type: Effect.Opacity,
+                    to: 0.0
                 }
             ]
         });
